@@ -1,0 +1,276 @@
+{
+  "name": "Interview Scheduling and Candidate Email",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "1y5N5x8W-L5lus4IompIx65OCslBoB2JTvH0bXbJt8Hs",
+          "mode": "list",
+          "cachedResultName": "Youtube",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1y5N5x8W-L5lus4IompIx65OCslBoB2JTvH0bXbJt8Hs/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 174271917,
+          "mode": "list",
+          "cachedResultName": "Interview Candidates",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1y5N5x8W-L5lus4IompIx65OCslBoB2JTvH0bXbJt8Hs/edit#gid=174271917"
+        },
+        "options": {}
+      },
+      "id": "80b56901-5125-4069-81a2-b059e9e2d595",
+      "name": "Google Sheets Trigger",
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "position": [
+        112,
+        16
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "1kX3Gr9TQUpcxPw9",
+          "name": "Google Sheets Trigger account"
+        }
+      },
+      "notes": "Polls a hiring sheet for new candidate rows. Expected columns: NAME, EMAIL, EDUCATIONAL. Replace the sheet placeholder and connect credentials."
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "zararazwar123@gmail.com",
+          "mode": "list",
+          "cachedResultName": "zararazwar123@gmail.com"
+        },
+        "start": "={{ $json.nextSlot }}",
+        "end": "={{ $json.endSlot }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $json.candidateEmail }}"
+          ],
+          "description": "={{ \"Interview with \" + $json.candidateName + \". Candidate email: \" + $json.candidateEmail }}",
+          "sendUpdates": "all",
+          "summary": "={{ $json.eventSummary }}"
+        }
+      },
+      "id": "f9e67c75-be6c-48e9-9b96-3c532ea14371",
+      "name": "Google Calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "position": [
+        560,
+        16
+      ],
+      "typeVersion": 1.3,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "GvUwLof9ZAxH7IgV",
+          "name": "Google Calendar account"
+        }
+      },
+      "notes": "Creates a one-hour event and invites the candidate email. Use a test calendar first; invitations are external side effects. This node does not check calendar availability."
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Google Sheets Trigger').item.json.EMAIL }}",
+        "subject": "Interview Details",
+        "emailType": "text",
+        "message": "={{ $json.output.body }}",
+        "options": {}
+      },
+      "id": "0d116d7d-3336-4a7a-9e30-d905165b0da6",
+      "name": "Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        1152,
+        16
+      ],
+      "typeVersion": 2.1,
+      "webhookId": "9aa93e96-81c4-445d-bc18-5a7f8e47d744",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "DpRkYMNTw3OHngcq",
+          "name": "Gmail account 3"
+        }
+      },
+      "notes": "Sends the interview details. Use a test mailbox and add a human approval/draft stage before production."
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Google Sheets Trigger').item.json.NAME }}\nEducation: {{ $('Google Sheets Trigger').item.json.EDUCATIONAL }}\nInterview calendar link: {{ $json.htmlLink }}\nScheduled start: {{ $('Code').item.json.nextSlot }} (Asia/Karachi)\nSender name: [Your Name]\nCompany: [Company Name]",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Write a concise, professional interview invitation email using only the supplied facts. Do not invent details. Include the calendar link and scheduled time. Return only JSON matching the required body field."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "id": "c16eb6bd-ecff-4d3e-99d8-adadc689cc19",
+      "name": "Basic LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "position": [
+        784,
+        16
+      ],
+      "typeVersion": 1.7,
+      "notes": "Drafts a concise candidate email from supplied fields and the created calendar link. The model must not invent interview details."
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"body\": \"\"\n}"
+      },
+      "id": "92e3f01d-662f-4432-b27d-c9c4d0a3a52a",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "position": [
+        1024,
+        272
+      ],
+      "typeVersion": 1.2,
+      "notes": "Requires a JSON object with a body field so the email step receives a predictable shape."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Demo rule: schedule the next Monday, Wednesday, or Friday at 3:00 PM Asia/Karachi.\n// This does not query availability; production should check for conflicts and offer choices.\nconst candidate = $input.first()?.json || {};\nconst name = String(candidate.NAME || '').trim();\nconst email = String(candidate.EMAIL || '').trim();\nif (!name) throw new Error('Missing required candidate field: NAME');\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) throw new Error('Missing or invalid candidate field: EMAIL');\nconst timeZone = 'Asia/Karachi';\nconst now = new Date(); // Use the server clock; test harness freezes Date for deterministic checks.\nconst parts = new Intl.DateTimeFormat('en-CA', {timeZone,year:'numeric',month:'2-digit',day:'2-digit',weekday:'short'}).formatToParts(now);\nconst part = Object.fromEntries(parts.map(p => [p.type,p.value]));\nconst weekdays = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};\nconst currentDow = weekdays[part.weekday];\nconst allowed = [1,3,5];\nlet daysUntil = Math.min(...allowed.map(day => { const diff=(day-currentDow+7)%7; return diff===0 ? 7 : diff; }));\n// Build the date using the local calendar date in the target zone, then use Pakistan's UTC+05:00 offset.\nconst localDate = new Date(Date.UTC(Number(part.year), Number(part.month)-1, Number(part.day)+daysUntil));\nconst y=localDate.getUTCFullYear(), m=String(localDate.getUTCMonth()+1).padStart(2,'0'), d=String(localDate.getUTCDate()).padStart(2,'0');\nconst nextSlot = `${y}-${m}-${d}T15:00:00+05:00`;\n// The calendar node receives an ISO timestamp with an explicit UTC offset.\nconst endUtc = new Date(Date.parse(nextSlot) + 60*60*1000);\nconst endSlot = `${endUtc.toISOString().slice(0,19)}+00:00`;\nreturn [{json:{...candidate,candidateName:name,candidateEmail:email,timeZone,nextSlot,endSlot,eventSummary:`Interview - ${name}`}}];"
+      },
+      "id": "29adc822-327a-4b44-beb1-23f5b4f542c9",
+      "name": "Code",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        336,
+        16
+      ],
+      "typeVersion": 2,
+      "notes": "Validates required candidate fields, then selects the next configured weekday at 3 PM Asia/Karachi. Demo policy skips today and schedules Monday, Wednesday, or Friday. This does not check calendar availability."
+    },
+    {
+      "parameters": {
+        "content": "# Interview Scheduler\n\n**Purpose:** Read a candidate row, choose the next standard interview slot, create a calendar event, draft an invitation with an LLM, then email the candidate.\n\n**Schedule policy:** Monday, Wednesday, or Friday at 3:00 PM Asia/Karachi; one-hour event; skips today.\n\n**Known boundary:** This demo does not inspect free/busy data or negotiate availability. Configure the calendar node's attendee field after import. Use a test calendar and mailbox.\n\n**Before production:** Add a calendar conflict check, candidate confirmation or choice of slots, idempotency/deduplication, human approval, and error notifications.",
+        "height": 480,
+        "width": 470,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        384
+      ],
+      "id": "c790ba5e-d514-4900-b5ec-613c99f0292e",
+      "name": "Portfolio Notes"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        272
+      ],
+      "id": "367b5adf-f1d9-4c80-ae40-2dfbf4bda3af",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "n5VdFFMOZpKSiiiz",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "8ee01308-8057-47f6-833f-bf5397a0bd77",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "df98e335a6b8287fd2587a167ab6ec7da3eba1f1dd2fd69261d19068b0e918ca"
+  },
+  "nodeGroups": [],
+  "id": "61LLhvXrhk58dV3J",
+  "tags": []
+}

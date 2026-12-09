@@ -1,0 +1,448 @@
+{
+  "name": "Approved Cold Email Queue with Rate Limit",
+  "nodes": [
+    {
+      "parameters": {
+        "batchSize": "=1",
+        "options": {}
+      },
+      "id": "e1937d35-1676-4eda-8d22-f756989a8ede",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [
+        -96,
+        -96
+      ],
+      "typeVersion": 3,
+      "notes": "Processes one row at a time and returns to the loop after the sheet update and delay."
+    },
+    {
+      "parameters": {
+        "maxItems": 5
+      },
+      "id": "494052dd-877a-41f4-9c34-5ecbfcdb7be4",
+      "name": "Limit",
+      "type": "n8n-nodes-base.limit",
+      "position": [
+        -304,
+        112
+      ],
+      "typeVersion": 1,
+      "notes": "Caps each scheduled run at five approved messages. The loop sends one message at a time with a 10-second delay."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "8dc5b028-6f5d-4d76-8852-99180bfb4591",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json['Email Address'] }}",
+              "rightValue": ""
+            },
+            {
+              "id": "portfolio-approved-condition",
+              "operator": {
+                "name": "filter.operator.equals",
+                "type": "string",
+                "operation": "equals"
+              },
+              "leftValue": "={{ $json['Approved to Send'] }}",
+              "rightValue": "Yes"
+            },
+            {
+              "id": "portfolio-required-email-subject",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json['Email Subject'] }}",
+              "rightValue": ""
+            },
+            {
+              "id": "portfolio-required-email-body",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json['Email Body'] }}",
+              "rightValue": ""
+            },
+            {
+              "id": "portfolio-valid-email",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test($json['Email Address'] || '') }}",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "45ac60e5-ff4c-4463-8843-c46add5d4543",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        96,
+        16
+      ],
+      "typeVersion": 2.2,
+      "notes": "Requires an email address and Approved to Send = Yes. The Google Sheets filter applies the same approval rule before rows reach this node."
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1U1HFkQIYKy4OxOKEd1sQl8_CnjfF_bybxaiG3C_Uctc",
+          "mode": "list",
+          "cachedResultName": "cold_email_sample_data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1U1HFkQIYKy4OxOKEd1sQl8_CnjfF_bybxaiG3C_Uctc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 702381143,
+          "mode": "list",
+          "cachedResultName": "Email Queue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1U1HFkQIYKy4OxOKEd1sQl8_CnjfF_bybxaiG3C_Uctc/edit#gid=702381143"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email Address": "={{ $('If').item.json['Email Address'] }}",
+            "Email Sent": "Yes"
+          },
+          "matchingColumns": [
+            "Email Address"
+          ],
+          "schema": [
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email Address",
+              "displayName": "Email Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email Subject",
+              "displayName": "Email Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email Body",
+              "displayName": "Email Body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Approved to Send",
+              "displayName": "Approved to Send",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email Sent",
+              "displayName": "Email Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sent on",
+              "displayName": "Sent on",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message Id",
+              "displayName": "Message Id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "0360a955-af0b-41f6-bdca-7240b5064f37",
+      "name": "Update Records",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        528,
+        16
+      ],
+      "typeVersion": 4.6,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "uPVHg0ZRLCjdSqjL",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "After Gmail succeeds, updates Email Sent, Sent on, and Message Id by Email Address. Use unique email values to avoid updating the wrong row."
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json['Email Address'] }}",
+        "subject": "={{ $json['Email Subject'] }}",
+        "emailType": "text",
+        "message": "={{ $json['Email Body'] }}",
+        "options": {}
+      },
+      "id": "58c0ea49-0f74-44f7-9983-0046d5d74dbc",
+      "name": "Send Email",
+      "type": "n8n-nodes-base.gmail",
+      "position": [
+        336,
+        16
+      ],
+      "webhookId": "2add08f1-0af8-4951-af47-721d2c4302ec",
+      "typeVersion": 2.1,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "oCFMdSvMJwQmmIpQ",
+          "name": "Gmail account"
+        }
+      },
+      "notes": "Sends the prepared plain-text email with Gmail. Use a test mailbox, verify consent and recipient details, and review the message body before approval."
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1U1HFkQIYKy4OxOKEd1sQl8_CnjfF_bybxaiG3C_Uctc",
+          "mode": "list",
+          "cachedResultName": "cold_email_sample_data",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1U1HFkQIYKy4OxOKEd1sQl8_CnjfF_bybxaiG3C_Uctc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 702381143,
+          "mode": "list",
+          "cachedResultName": "Email Queue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1U1HFkQIYKy4OxOKEd1sQl8_CnjfF_bybxaiG3C_Uctc/edit#gid=702381143"
+        },
+        "options": {}
+      },
+      "id": "1bb5a570-6ab7-4fd5-a48f-f63504a6c8c5",
+      "name": "Get Emails",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        -480,
+        112
+      ],
+      "typeVersion": 4.5,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "uPVHg0ZRLCjdSqjL",
+          "name": "Google Sheets account"
+        }
+      },
+      "notes": "Reads only rows with Email Sent = No and Approved to Send = Yes. Use a dedicated test sheet. Keep the first row as exact headers."
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "002c247f-e1e3-44e4-aeb8-0e6f717e1590",
+      "name": "Set Timer",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        -656,
+        112
+      ],
+      "typeVersion": 1.2,
+      "notes": "Checks the queue every six hours. Adjust the interval only after confirming your sender limits and workflow policy."
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "id": "afcba876-e39c-4a00-b07a-2f131265b69f",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "position": [
+        752,
+        96
+      ],
+      "webhookId": "c4cf719a-d47f-4761-8a16-aff92b8e9a19",
+      "typeVersion": 1.1,
+      "notes": "Waits 10 seconds between messages to reduce burst sending."
+    },
+    {
+      "parameters": {
+        "content": "# Approved Email Queue\n\n**Purpose:** Send prepared email rows on a schedule, one at a time, and record successful sends.\n\n**Safety gate:** A row must have `Approved to Send = Yes` and `Email Sent = No`. Keep approval set to No until the recipient and message have been reviewed. Use only appropriate, lawful, relevant outreach and honor opt-outs.\n\n**Rate limit:** Up to five rows per six-hour run, with a 10-second pause between messages. Change these settings only after testing.\n\n**Required columns:** Name, Email Address, Sender Email, Email Subject, Email Body, Approved to Send, Email Sent, Sent on, Message Id. Use a unique email address per row.\n\n**Setup:** Connect your Google Sheets and Gmail credentials, select the same sheet in both Sheets nodes, then test using a dedicated mailbox. The workflow is inactive by default.",
+        "height": 540,
+        "width": 470,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -736,
+        -560
+      ],
+      "id": "5e733b6d-853b-4d09-8cd6-136ce50adfb1",
+      "name": "Portfolio Guide"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Timer": {
+      "main": [
+        [
+          {
+            "node": "Get Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Emails": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email": {
+      "main": [
+        [
+          {
+            "node": "Update Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Records": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "78193363-6245-4879-88ae-9c6c52ef85b4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "df98e335a6b8287fd2587a167ab6ec7da3eba1f1dd2fd69261d19068b0e918ca"
+  },
+  "nodeGroups": [],
+  "id": "DzoizzUTaYnX9JN9",
+  "tags": []
+}
