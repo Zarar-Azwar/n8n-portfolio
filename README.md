@@ -17,9 +17,3 @@ Import a workflow in n8n with **Workflows → Import from File**, then open that
 - An n8n instance where you can import workflows and create credentials
 - The accounts listed in each workflow guide
 - A test spreadsheet, test mailbox, or test folder before you activate a workflow
-
-Credentials stay in n8n. Do not paste account secrets into these files.
-
-## Before you publish this repository
-
-The workflow files are exports from a working n8n instance. They still contain spreadsheet, folder, and document references, plus mailbox addresses used by those nodes. Replace those with your own before you make the repository public. The transcript workflow’s request header for the transcript service is blank on purpose. Set that value in n8n, not in this repository.

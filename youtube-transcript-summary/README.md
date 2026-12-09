@@ -66,7 +66,7 @@ The Webhook node is not set to wait for the last node, and there is no separate 
 1. Import [workflow.json](workflow.json).
 2. Connect YouTube, Gemini, and Google Docs.
 3. On **Update a document**, choose your Google Doc.
-4. On **HTTP Request**, set the `x-rapidapi-key` header in n8n. Leave that value out of this repository.
+4. On **HTTP Request**, add your RapidAPI key to the `x-rapidapi-key` header.
 5. Send one POST with a public video that has captions.
 6. Open the Google Doc and confirm the title, URL, and summary were added.
 7. Activate the workflow when the test looks right.
